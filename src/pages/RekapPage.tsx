@@ -36,16 +36,6 @@ const columns: ColumnDef<Taking>[] = [
     cell: (info) => formatTanggal(info.getValue<string>()),
   },
   {
-    accessorKey: 'jenis',
-    header: 'Jenis',
-    cell: (info) => JENIS_LABEL[info.getValue<string>()] ?? info.getValue<string>(),
-  },
-  {
-    accessorKey: 'keterangan',
-    header: 'Keterangan',
-    cell: (info) => info.getValue<string>() || '—',
-  },
-  {
     accessorKey: 'metode',
     header: 'Metode',
     cell: (info) => METODE_LABEL[info.getValue<string>()] ?? info.getValue<string>(),
@@ -59,7 +49,25 @@ const columns: ColumnDef<Taking>[] = [
       </span>
     ),
   },
+  {
+    accessorKey: 'jenis',
+    header: 'Jenis',
+    cell: (info) => JENIS_LABEL[info.getValue<string>()] ?? info.getValue<string>(),
+  },
+  {
+    accessorKey: 'keterangan',
+    header: 'Keterangan',
+    cell: (info) => info.getValue<string>() || '-',
+  },
 ]
+
+const COLUMN_CLASS: Record<string, string> = {
+  tanggal: 'whitespace-nowrap',
+  metode: 'whitespace-nowrap',
+  nominal: 'whitespace-nowrap md:pr-6',
+  jenis: 'hidden whitespace-nowrap md:table-cell',
+  keterangan: 'hidden md:table-cell',
+}
 
 function RiwayatTable({ takings }: { takings: Taking[] }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'tanggal', desc: true }])
@@ -85,12 +93,15 @@ function RiwayatTable({ takings }: { takings: Taking[] }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[540px] text-sm">
+        <table className="w-full text-sm md:min-w-[540px]">
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="border-b border-stone-200 bg-stone-50 text-left">
                 {hg.headers.map((header) => (
-                  <th key={header.id} className="px-3 py-2.5 font-semibold text-stone-600">
+                  <th
+                    key={header.id}
+                    className={`px-3 py-2.5 font-semibold text-stone-600 ${COLUMN_CLASS[header.column.id] ?? ''}`}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -103,7 +114,10 @@ function RiwayatTable({ takings }: { takings: Taking[] }) {
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="border-b border-stone-100 last:border-0">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2.5">
+                  <td
+                    key={cell.id}
+                    className={`px-3 py-2.5 ${COLUMN_CLASS[cell.column.id] ?? ''}`}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
