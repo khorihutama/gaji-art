@@ -26,6 +26,8 @@ di browser perangkat yang dipakai, dan bisa dibackup lewat export/import JSON.
   pengambilan lengkap.
 - **Backup** — export data ke file JSON dan import kembali (tervalidasi,
   dengan konfirmasi sebelum mengganti data).
+- **About** — ringkasan aplikasi, cara hitung gaji & kasbon, info privasi
+  penyimpanan lokal, tech stack, dan tautan repositori.
 
 ## Cara Hitung
 
@@ -120,7 +122,8 @@ src/
     ├── KehadiranPage.tsx    # Kalender ketidakhadiran
     ├── PengambilanPage.tsx  # Kasbon & pelunasan
     ├── RekapPage.tsx        # Rekap per ART + tabel riwayat
-    └── PengaturanPage.tsx   # Export/import backup & reset
+    ├── PengaturanPage.tsx   # Export/import backup & reset
+    └── AboutPage.tsx        # Info aplikasi, cara hitung, privasi, tech stack
 ```
 
 ## Privasi
