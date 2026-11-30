@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { emptyData } from '../lib/types'
 import { appDataSchema } from '../lib/schema'
 import { useAppData, useUpdateData } from '../lib/store'
@@ -74,6 +75,16 @@ export default function PengaturanPage() {
           uang. Unduh backup secara berkala — bila cache browser dibersihkan,
           data ikut terhapus.
         </p>
+        <p className="mt-2 text-sm text-stone-500">
+          Lihat ringkasan cara hitung dan informasi aplikasi di{' '}
+          <Link
+            to="/about"
+            className="font-semibold text-emerald-700 underline hover:text-emerald-800"
+          >
+            halaman About
+          </Link>
+          .
+        </p>
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -109,16 +120,6 @@ export default function PengaturanPage() {
             {pesan.teks}
           </p>
         )}
-      </section>
-
-      <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Cara hitung (ringkas)</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-stone-600">
-          <li>Tarif harian = gaji bulanan ÷ jumlah hari kalender bulan itu.</li>
-          <li>Hari sejak mulai kerja dianggap hadir, kecuali yang ditandai tidak hadir.</li>
-          <li>Saldo = total hak gaji − total uang yang sudah diambil (kasbon + pelunasan).</li>
-          <li>Saldo negatif di akhir bulan otomatis menjadi hutang di bulan berikutnya.</li>
-        </ul>
       </section>
 
       <section className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
