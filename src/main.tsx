@@ -16,6 +16,7 @@ import KehadiranPage from './pages/KehadiranPage'
 import PengambilanPage from './pages/PengambilanPage'
 import RekapPage from './pages/RekapPage'
 import PengaturanPage from './pages/PengaturanPage'
+import AboutPage from './pages/AboutPage'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: '🏠' },
@@ -39,14 +40,31 @@ function RootLayout() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="rounded-full px-3 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-100"
+                className="rounded-full px-3 py-1.5 text-sm font-medium"
+                inactiveProps={{ className: 'text-stone-600 hover:bg-stone-100' }}
                 activeProps={{ className: 'bg-emerald-50 text-emerald-800' }}
                 activeOptions={{ exact: item.to === '/' }}
               >
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/about"
+              className="rounded-full px-3 py-1.5 text-sm font-medium"
+              inactiveProps={{ className: 'text-stone-600 hover:bg-stone-100' }}
+              activeProps={{ className: 'bg-emerald-50 text-emerald-800' }}
+            >
+              About
+            </Link>
           </nav>
+          <Link
+            to="/about"
+            className="inline-flex min-h-[36px] items-center rounded-full px-3 py-1.5 text-sm font-medium md:hidden"
+            inactiveProps={{ className: 'text-stone-600 hover:bg-stone-100 active:bg-stone-200' }}
+            activeProps={{ className: 'bg-emerald-50 text-emerald-800' }}
+          >
+            About
+          </Link>
         </div>
       </header>
 
@@ -61,7 +79,8 @@ function RootLayout() {
             <Link
               key={item.to}
               to={item.to}
-              className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-stone-500"
+              className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium"
+              inactiveProps={{ className: 'text-stone-500' }}
               activeProps={{ className: 'text-emerald-700' }}
               activeOptions={{ exact: item.to === '/' }}
             >
@@ -84,6 +103,7 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: '/pengambilan', component: PengambilanPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/rekap', component: RekapPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/pengaturan', component: PengaturanPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/about', component: AboutPage }),
 ]
 
 const routeTree = rootRoute.addChildren(routes)
