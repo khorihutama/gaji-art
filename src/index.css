@@ -74,8 +74,14 @@ button:disabled {
   }
 
   .print-only-sheet table {
+    table-layout: fixed;
     width: 100%;
     border-collapse: collapse;
+  }
+
+  .print-only-sheet th,
+  .print-only-sheet td {
+    overflow-wrap: anywhere;
   }
 
   .print-only-sheet thead {

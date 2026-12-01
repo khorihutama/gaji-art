@@ -87,9 +87,9 @@ const columns: ColumnDef<Taking>[] = [
 const COLUMN_CLASS: Record<string, string> = {
   tanggal: 'whitespace-nowrap',
   metode: 'whitespace-nowrap',
-  nominal: 'whitespace-nowrap md:pr-6',
+  nominal: 'whitespace-nowrap md:pr-5',
   jenis: 'whitespace-nowrap',
-  keterangan: 'break-words',
+  keterangan: 'break-words [overflow-wrap:anywhere]',
 }
 
 function RiwayatTable({
@@ -175,7 +175,9 @@ function RiwayatTable({
                 </span>
               </div>
               {note && (
-                <p className="mt-1.5 break-words text-sm text-stone-600">{note}</p>
+                <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-sm text-stone-600">
+                  {note}
+                </p>
               )}
             </li>
           )
@@ -184,7 +186,14 @@ function RiwayatTable({
 
       {/* Tampilan tablet & desktop (>= md): tabel 5 kolom lengkap */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[540px] text-sm">
+        <table className="w-full table-fixed text-sm">
+          <colgroup>
+            <col className="w-[21%]" />
+            <col className="w-[13%]" />
+            <col className="w-[19%]" />
+            <col className="w-[13%]" />
+            <col className="w-[34%]" />
+          </colgroup>
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="border-b border-stone-200 bg-stone-50 text-left">
