@@ -22,8 +22,10 @@ di browser perangkat yang dipakai, dan bisa dibackup lewat export/import JSON.
   nominal, jenis (*kasbon* = ambil di muka, *pelunasan* = bayar sisa gaji),
   metode (tunai / transfer / e-wallet), dan keterangan.
 - **Rekap** — per ART & bulan: saldo awal (terbawa dari bulan sebelumnya),
-  hak gaji bulan ini, total diambil, saldo akhir — plus tabel riwayat
-  pengambilan lengkap.
+  hak gaji bulan ini, total diambil, saldo akhir, serta riwayat pengambilan
+  dengan filter periode (*Bulan terpilih* / *Semua bulan*), Mode Rapi siap
+  screenshot, salin teks format WhatsApp, unduh gambar PNG lokal, dan
+  cetak/simpan PDF.
 - **Backup** — export data ke file JSON dan import kembali (tervalidasi,
   dengan konfirmasi sebelum mengganti data).
 - **About** — ringkasan aplikasi, cara hitung gaji & kasbon, info privasi
@@ -108,14 +110,19 @@ di mana saja:
 src/
 ├── main.tsx            # Router (TanStack Router), layout, navigasi bawah
 ├── components/
-│   └── ui.tsx          # Komponen bersama: MonthNav, WorkerSelect, chip status
+│   ├── ui.tsx                # Komponen bersama: MonthNav, WorkerSelect, chip status
+│   ├── RiwayatExportModal.tsx # Pratinjau Mode Rapi siap screenshot & aksi ekspor
+│   └── RiwayatPrintSheet.tsx  # Lembar cetak khusus @media print
 ├── lib/
-│   ├── types.ts        # Tipe data: Worker, Absence, Taking, AppData
-│   ├── payroll.ts      # Mesin hitung gaji (fungsi murni)
-│   ├── payroll.test.ts # Unit test mesin hitung
-│   ├── schema.ts       # Skema Zod: form & backup JSON
-│   ├── store.ts        # Persistensi localStorage + hook TanStack Query
-│   └── format.ts       # Format Rupiah, tanggal, dan nama bulan (id-ID)
+│   ├── types.ts              # Tipe data: Worker, Absence, Taking, AppData
+│   ├── payroll.ts            # Mesin hitung gaji (fungsi murni)
+│   ├── payroll.test.ts       # Unit test mesin hitung
+│   ├── riwayatExport.ts      # Filter periode, format teks WA, slug & wrap teks
+│   ├── riwayatExport.test.ts # Unit test utilitas ekspor riwayat
+│   ├── riwayatCanvas.ts      # Renderer PNG Canvas 2D client-side & Web Share
+│   ├── schema.ts             # Skema Zod: form & backup JSON
+│   ├── store.ts              # Persistensi localStorage + hook TanStack Query
+│   └── format.ts             # Format Rupiah, tanggal, dan nama bulan (id-ID)
 └── pages/
     ├── DashboardPage.tsx    # Ringkasan semua ART per bulan
     ├── ArtPage.tsx          # CRUD data ART
