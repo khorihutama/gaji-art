@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { Taking } from '../lib/types'
-import { JENIS_LABEL, METODE_LABEL, formatRupiah, formatTanggal } from '../lib/format'
+import { METODE_LABEL, formatRupiah, formatTanggal } from '../lib/format'
 import type { MonthRef } from '../lib/payroll'
 import { formatRiwayatPeriodLabel, summarizeRiwayat, type RiwayatPeriod } from '../lib/riwayatExport'
 
@@ -9,7 +9,6 @@ interface RiwayatExportModalProps {
   open: boolean
   onClose: () => void
   takings: readonly Taking[]
-  workerName: string
   period: RiwayatPeriod
   monthRef: MonthRef
   printedAt: string
@@ -26,13 +25,13 @@ interface RiwayatExportModalProps {
 
 /**
  * Mode Rapi: pratinjau penuh khusus screenshot mobile & aksi ekspor cepat.
- * Dirender lewat portal ke document.body agar bebas dari header app dan navigasi bawah.
+ * Kartu pratinjau hanya memuat Periode, Tanggal cetak, tabel 3 kolom (Tanggal, Metode, Nominal),
+ * dan baris Total.
  */
 export function RiwayatExportModal({
   open,
   onClose,
   takings,
-  workerName,
   period,
   monthRef,
   printedAt,
@@ -166,89 +165,54 @@ export function RiwayatExportModal({
       >
         <article
           data-testid="riwayat-clean-card"
-          className="mx-auto w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 text-stone-900 shadow-sm sm:shadow-lg"
+          className="mx-auto w-full max-w-md rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-sm sm:p-5 sm:shadow-lg"
         >
-          <div>
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-lg font-bold tracking-tight text-stone-900">
-                Riwayat Pengambilan
-              </h3>
-              <span className="shrink-0 text-sm font-bold text-emerald-800">GajiART</span>
-            </div>
-            <p className="mt-1 break-words text-base font-semibold text-emerald-800">
-              {workerName}
-            </p>
-            <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
-              <span className="font-medium text-stone-600">Periode: {periodLabel}</span>
-              <span className="text-stone-500">Dicetak {formatTanggal(printedAt)}</span>
-            </div>
+          <div className="mb-3 space-y-0.5">
+            <p className="text-sm font-semibold text-stone-900">Periode: {periodLabel}</p>
+            <p className="text-xs text-stone-600">Tanggal cetak: {formatTanggal(printedAt)}</p>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5">
-            <div>
-              <p className="text-xs text-stone-500">Jumlah transaksi</p>
-              <p className="text-sm font-bold text-stone-900">{summary.count} transaksi</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-stone-500">Total pengambilan</p>
-              <p className="money text-sm font-bold text-emerald-800">
-                {formatRupiah(summary.totalNominal)}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 divide-y divide-stone-200 border-t border-stone-200">
-            {takings.map((t, index) => {
-              const isPelunasan = t.jenis === 'pelunasan'
-              const note = t.keterangan.trim()
-              return (
-                <div key={t.id} className="py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm font-semibold text-stone-900">
-                      <span className="mr-1.5 text-stone-500">{index + 1}.</span>
-                      {formatTanggal(t.tanggal)}
-                    </p>
-                    <p className="money shrink-0 text-sm font-bold text-stone-900">
-                      {formatRupiah(t.nominal)}
-                    </p>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
-                        isPelunasan
-                          ? 'bg-emerald-50 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {JENIS_LABEL[t.jenis] ?? t.jenis}
-                    </span>
-                    <span className="text-xs font-medium text-stone-600">
-                      {METODE_LABEL[t.metode] ?? t.metode}
-                    </span>
-                  </div>
-                  {note && (
-                    <p className="mt-1.5 break-words text-xs leading-relaxed text-stone-600">
-                      {note}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="mt-2 border-t-2 border-stone-300 pt-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-semibold text-stone-900">
-                Total ({summary.count} transaksi)
-              </span>
-              <span className="money text-base font-bold text-emerald-800">
-                {formatRupiah(summary.totalNominal)}
-              </span>
-            </div>
-            <p className="mt-1.5 text-[11px] text-stone-500">
-              Dicetak {formatTanggal(printedAt)} · GajiART
-            </p>
-          </div>
+          <table className="w-full table-fixed text-xs sm:text-sm">
+            <colgroup>
+              <col className="w-[45%]" />
+              <col className="w-[22%]" />
+              <col className="w-[33%]" />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-stone-300 bg-stone-50 text-left">
+                <th className="px-1.5 py-2 font-semibold text-stone-600 sm:px-2">Tanggal</th>
+                <th className="px-1.5 py-2 font-semibold text-stone-600 sm:px-2">Metode</th>
+                <th className="px-1.5 py-2 text-right font-semibold text-stone-600 sm:px-2">
+                  Nominal
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {takings.map((t) => (
+                <tr key={t.id} className="border-b border-stone-100 last:border-0">
+                  <td className="whitespace-nowrap px-1.5 py-2 text-stone-900 sm:px-2">
+                    {formatTanggal(t.tanggal)}
+                  </td>
+                  <td className="whitespace-nowrap px-1.5 py-2 text-stone-600 sm:px-2">
+                    {METODE_LABEL[t.metode] ?? t.metode}
+                  </td>
+                  <td className="money whitespace-nowrap px-1.5 py-2 text-right font-semibold text-stone-900 sm:px-2">
+                    {formatRupiah(t.nominal)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-stone-300">
+                <td colSpan={2} className="px-1.5 pt-3 pb-1 text-sm font-bold text-stone-900 sm:px-2">
+                  Total
+                </td>
+                <td className="money whitespace-nowrap px-1.5 pt-3 pb-1 text-right text-sm font-bold text-emerald-800 sm:px-2 sm:text-base">
+                  {formatRupiah(summary.totalNominal)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
         </article>
       </div>
     </div>

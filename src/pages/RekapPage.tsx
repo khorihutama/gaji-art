@@ -85,11 +85,11 @@ const columns: ColumnDef<Taking>[] = [
 ]
 
 const COLUMN_CLASS: Record<string, string> = {
-  tanggal: 'whitespace-nowrap',
-  metode: 'whitespace-nowrap',
-  nominal: 'whitespace-nowrap md:pr-5',
-  jenis: 'whitespace-nowrap',
-  keterangan: 'break-words [overflow-wrap:anywhere]',
+  tanggal: 'whitespace-nowrap md:w-[21%]',
+  metode: 'whitespace-nowrap md:w-[13%]',
+  nominal: 'whitespace-nowrap md:w-[19%] md:pr-6',
+  jenis: 'hidden whitespace-nowrap md:table-cell md:w-[13%]',
+  keterangan: 'hidden break-words [overflow-wrap:anywhere] md:table-cell md:w-[34%]',
 }
 
 function RiwayatTable({
@@ -144,63 +144,15 @@ function RiwayatTable({
 
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-      {/* Tampilan mobile (< md): semua 5 info terbaca jelas tanpa horizontal scroll */}
-      <ul className="divide-y divide-stone-100 md:hidden" aria-label="Daftar riwayat pengambilan">
-        {pageRows.map((row) => {
-          const item = row.original
-          const isPelunasan = item.jenis === 'pelunasan'
-          const note = item.keterangan.trim()
-          return (
-            <li key={row.id} className="px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-semibold text-stone-900">
-                  {formatTanggal(item.tanggal)}
-                </span>
-                <span className="money shrink-0 text-base font-bold text-stone-900">
-                  {formatRupiah(item.nominal)}
-                </span>
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
-                    isPelunasan
-                      ? 'bg-emerald-50 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {JENIS_LABEL[item.jenis] ?? item.jenis}
-                </span>
-                <span className="text-xs font-medium text-stone-600">
-                  {METODE_LABEL[item.metode] ?? item.metode}
-                </span>
-              </div>
-              {note && (
-                <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-sm text-stone-600">
-                  {note}
-                </p>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-
-      {/* Tampilan tablet & desktop (>= md): tabel 5 kolom lengkap */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full table-fixed text-sm">
-          <colgroup>
-            <col className="w-[21%]" />
-            <col className="w-[13%]" />
-            <col className="w-[19%]" />
-            <col className="w-[13%]" />
-            <col className="w-[34%]" />
-          </colgroup>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm md:table-fixed">
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="border-b border-stone-200 bg-stone-50 text-left">
                 {hg.headers.map((header) => (
                   <th
                     key={header.id}
-                    className={`px-3 py-2.5 font-semibold text-stone-600 ${COLUMN_CLASS[header.column.id] ?? ''}`}
+                    className={`px-2 py-2.5 font-semibold text-stone-600 sm:px-3 ${COLUMN_CLASS[header.column.id] ?? ''}`}
                   >
                     {header.isPlaceholder
                       ? null
@@ -216,7 +168,7 @@ function RiwayatTable({
                 {row.getVisibleCells().map((cell) => (
                   <td
                     key={cell.id}
-                    className={`px-3 py-2.5 align-top ${COLUMN_CLASS[cell.column.id] ?? ''}`}
+                    className={`px-2 py-2.5 align-top sm:px-3 ${COLUMN_CLASS[cell.column.id] ?? ''}`}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -331,7 +283,6 @@ export default function RekapPage() {
   const isPeriodEmpty = filteredTakings.length === 0
 
   const exportMeta = {
-    workerName: worker.nama,
     period,
     monthRef: ref,
     printedAt: today,
@@ -356,7 +307,7 @@ export default function RekapPage() {
     setExportingPng(true)
     try {
       const blob = await renderRiwayatPngBlob(filteredTakings, exportMeta)
-      const filename = buildRiwayatPngFilename(worker.nama, period, ref)
+      const filename = buildRiwayatPngFilename(period, ref)
       downloadPngBlob(blob, filename)
       showTransientFeedback(`Gambar disimpan: ${filename}`)
     } catch {
@@ -371,8 +322,8 @@ export default function RekapPage() {
     setSharingPng(true)
     try {
       const blob = await renderRiwayatPngBlob(filteredTakings, exportMeta)
-      const filename = buildRiwayatPngFilename(worker.nama, period, ref)
-      const title = `Riwayat Pengambilan ${worker.nama} (${periodLabel})`
+      const filename = buildRiwayatPngFilename(period, ref)
+      const title = `Periode: ${periodLabel}`
       const result = await sharePngBlob(blob, filename, title)
       if (result === 'shared') {
         showTransientFeedback('Gambar riwayat berhasil dibagikan.')
@@ -435,9 +386,9 @@ export default function RekapPage() {
       <section className="no-print space-y-3">
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-bold text-stone-900">Riwayat Pengambilan</h2>
-              <p className="mt-0.5 text-sm text-stone-600">
+              <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-sm text-stone-600">
                 {worker.nama} · {periodLabel}
               </p>
             </div>
@@ -546,7 +497,6 @@ export default function RekapPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         takings={filteredTakings}
-        workerName={worker.nama}
         period={period}
         monthRef={ref}
         printedAt={today}
@@ -563,7 +513,6 @@ export default function RekapPage() {
 
       <RiwayatPrintSheet
         takings={filteredTakings}
-        workerName={worker.nama}
         period={period}
         monthRef={ref}
         printedAt={today}

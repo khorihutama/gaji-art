@@ -117,7 +117,7 @@ src/
 │   ├── types.ts              # Tipe data: Worker, Absence, Taking, AppData
 │   ├── payroll.ts            # Mesin hitung gaji (fungsi murni)
 │   ├── payroll.test.ts       # Unit test mesin hitung
-│   ├── riwayatExport.ts      # Filter periode, format teks WA, slug & wrap teks
+│   ├── riwayatExport.ts      # Filter periode, format teks WA ringkas, & nama file PNG
 │   ├── riwayatExport.test.ts # Unit test utilitas ekspor riwayat
 │   ├── riwayatCanvas.ts      # Renderer PNG Canvas 2D client-side & Web Share
 │   ├── schema.ts             # Skema Zod: form & backup JSON
