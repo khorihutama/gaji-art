@@ -13,7 +13,65 @@ body {
   @apply bg-stone-100 text-stone-900 antialiased;
 }
 
+button:not(:disabled),
+a[href],
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Angka uang tabular agar mudah dibaca & sejajar */
 .money {
   font-variant-numeric: tabular-nums;
+}
+
+/* Lembar cetak khusus: tersembunyi di layar, muncul penuh saat Print / PDF */
+.print-only-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1c1917 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+  }
+
+  .print-only-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-only-sheet thead {
+    display: table-header-group;
+  }
+
+  .print-only-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
