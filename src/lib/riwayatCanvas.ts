@@ -1,11 +1,10 @@
 import type { Taking } from './types'
-import { JENIS_LABEL, METODE_LABEL, formatRupiah, formatTanggal } from './format'
+import { METODE_LABEL, formatRupiah, formatTanggal } from './format'
 import { todayStr } from './payroll'
 import {
   formatRiwayatPeriodLabel,
   sortTakingsDesc,
   summarizeRiwayat,
-  wrapCanvasText,
   type RiwayatExportMeta,
 } from './riwayatExport'
 
@@ -13,17 +12,12 @@ import {
 const COLORS = {
   outerBg: '#f5f5f4',
   cardBg: '#ffffff',
-  subtleBg: '#f5f5f4',
+  tableHeaderBg: '#f5f5f4',
   border: '#e7e5e4',
   borderStrong: '#d6d3d1',
   textPrimary: '#1c1917',
   textSecondary: '#57534e',
-  textMuted: '#78716c',
   brand: '#047857',
-  pelunasanBg: '#ecfdf5',
-  pelunasanText: '#065f46',
-  kasbonBg: '#fef3c7',
-  kasbonText: '#92400e',
 } as const
 
 const FONT_FAMILY =
@@ -36,18 +30,16 @@ const CARD_WIDTH = LOGICAL_WIDTH - OUTER_PAD * 2
 const CARD_PAD = 20
 const CONTENT_X = CARD_X + CARD_PAD
 const CONTENT_WIDTH = CARD_WIDTH - CARD_PAD * 2
+const HEADER_HEIGHT = 44
+const TABLE_HEAD_H = 34
+const ROW_H = 36
+const EMPTY_ROW_H = 48
+const FOOTER_H = 42
 const MAX_CANVAS_PIXEL_HEIGHT = 14_000
 
-interface MeasuredRow {
-  taking: Taking
-  indexLabel: string
-  dateText: string
-  nominalText: string
-  jenisLabel: string
-  metodeLabel: string
-  noteLines: string[]
-  height: number
-}
+const COL_TANGGAL_X = CONTENT_X + 8
+const COL_METODE_X = CONTENT_X + 168
+const COL_NOMINAL_RIGHT_X = CONTENT_X + CONTENT_WIDTH - 8
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -76,8 +68,8 @@ function fontSpec(weight: 400 | 500 | 600 | 700, sizePx: number): string {
 }
 
 /**
- * Render seluruh Riwayat Pengambilan periode aktif menjadi Blob PNG memakai HTML5 Canvas 2D.
- * 100% client-side, tanpa request eksternal, retina 2x, tinggi dinamis.
+ * Render tabel ringkas 3 kolom (Tanggal, Metode, Nominal) + Periode, Tanggal cetak, dan Total
+ * menjadi Blob PNG memakai HTML5 Canvas 2D (100% client-side, retina 2x, warna hex eksplisit).
  */
 export async function renderRiwayatPngBlob(
   takings: readonly Taking[],
@@ -90,62 +82,11 @@ export async function renderRiwayatPngBlob(
   const sorted = sortTakingsDesc(takings)
   const summary = summarizeRiwayat(sorted)
   const periodLabel = formatRiwayatPeriodLabel(meta.period, meta.monthRef)
-  const printedLabel = `Dicetak ${formatTanggal(meta.printedAt ?? todayStr())}`
+  const printedLabel = formatTanggal(meta.printedAt ?? todayStr())
 
-  // Canvas pengukuran sementara untuk menghitung tinggi dinamis sebelum alokasi penuh
-  const measureCanvas = document.createElement('canvas')
-  const mctx = measureCanvas.getContext('2d')
-  if (!mctx) {
-    throw new Error('Browser tidak mendukung Canvas 2D.')
-  }
-
-  const measureWith = (font: string) => (text: string) => {
-    mctx.font = font
-    return mctx.measureText(text).width
-  }
-
-  const workerLines = wrapCanvasText(meta.workerName, CONTENT_WIDTH - 86, measureWith(fontSpec(600, 15)))
-  const noteFont = fontSpec(400, 12)
-  const measureNote = measureWith(noteFont)
-
-  const rows: MeasuredRow[] = sorted.map((t, idx) => {
-    const noteLines = t.keterangan.trim()
-      ? wrapCanvasText(t.keterangan, CONTENT_WIDTH, measureNote)
-      : []
-    // Baris 1 (tanggal + nominal): 20px, jarak 6px, baris 2 (chip jenis + metode): 22px, catatan opsional: 6px + 17px/baris, padding atas/bawah: 12px + 12px
-    const noteBlock = noteLines.length > 0 ? 6 + noteLines.length * 17 : 0
-    const height = 12 + 20 + 6 + 22 + noteBlock + 12
-    return {
-      taking: t,
-      indexLabel: `${idx + 1}.`,
-      dateText: formatTanggal(t.tanggal),
-      nominalText: formatRupiah(t.nominal),
-      jenisLabel: JENIS_LABEL[t.jenis] ?? t.jenis,
-      metodeLabel: METODE_LABEL[t.metode] ?? t.metode,
-      noteLines,
-      height,
-    }
-  })
-
-  // Hitung tinggi kartu secara deterministik
-  const headerTopPad = CARD_PAD
-  const titleBlockH = 24 + 4 + Math.max(1, workerLines.length) * 20 + 4 + 18
-  const summaryTopGap = 14
-  const summaryBoxH = 54
-  const listTopGap = 14
-  const listTotalH = rows.length > 0 ? rows.reduce((sum, r) => sum + r.height, 0) : 52
-  const footerTopGap = 10
-  const footerH = 48
+  const bodyHeight = sorted.length > 0 ? sorted.length * ROW_H : EMPTY_ROW_H
   const cardHeight =
-    headerTopPad +
-    titleBlockH +
-    summaryTopGap +
-    summaryBoxH +
-    listTopGap +
-    listTotalH +
-    footerTopGap +
-    footerH +
-    CARD_PAD
+    CARD_PAD + HEADER_HEIGHT + 12 + TABLE_HEAD_H + bodyHeight + FOOTER_H + CARD_PAD
   const logicalHeight = OUTER_PAD * 2 + cardHeight
 
   // Jaga agar tinggi pixel tetap aman di batas maksimum canvas browser mobile
@@ -164,7 +105,7 @@ export async function renderRiwayatPngBlob(
   }
 
   ctx.scale(scale, scale)
-  ctx.textBaseline = 'top'
+  ctx.textBaseline = 'middle'
 
   // 1. Latar luar & kartu putih
   ctx.fillStyle = COLORS.outerBg
@@ -177,144 +118,72 @@ export async function renderRiwayatPngBlob(
   ctx.lineWidth = 1
   ctx.stroke()
 
-  // 2. Header kartu
-  let y = OUTER_PAD + headerTopPad
-
-  // Merek di kanan atas
-  ctx.font = fontSpec(700, 14)
-  ctx.textAlign = 'right'
-  ctx.fillStyle = COLORS.brand
-  ctx.fillText('GajiART', CONTENT_X + CONTENT_WIDTH, y + 2)
-
-  // Judul utama kiri
+  // 2. Header ringkas: hanya Periode & Tanggal cetak
+  let y = OUTER_PAD + CARD_PAD
   ctx.textAlign = 'left'
-  ctx.font = fontSpec(700, 18)
+  ctx.font = fontSpec(600, 14)
   ctx.fillStyle = COLORS.textPrimary
-  ctx.fillText('Riwayat Pengambilan', CONTENT_X, y)
-  y += 24 + 4
+  ctx.fillText(`Periode: ${periodLabel}`, CONTENT_X, y + 11)
 
-  // Nama ART
-  ctx.font = fontSpec(600, 15)
-  ctx.fillStyle = COLORS.brand
-  const renderedWorkerLines = workerLines.length > 0 ? workerLines : [meta.workerName]
-  for (const line of renderedWorkerLines) {
-    ctx.fillText(line, CONTENT_X, y)
-    y += 20
-  }
-  y += 4
-
-  // Periode & tanggal cetak
-  ctx.font = fontSpec(500, 12)
+  ctx.font = fontSpec(400, 12)
   ctx.fillStyle = COLORS.textSecondary
-  ctx.fillText(`Periode: ${periodLabel}`, CONTENT_X, y)
-  ctx.textAlign = 'right'
-  ctx.font = fontSpec(400, 11)
-  ctx.fillStyle = COLORS.textMuted
-  ctx.fillText(printedLabel, CONTENT_X + CONTENT_WIDTH, y + 1)
-  ctx.textAlign = 'left'
-  y += 18
+  ctx.fillText(`Tanggal cetak: ${printedLabel}`, CONTENT_X, y + 32)
 
-  // 3. Strip ringkasan periode aktif
-  y += summaryTopGap
-  drawRoundedRect(ctx, CONTENT_X, y, CONTENT_WIDTH, summaryBoxH, 10)
-  ctx.fillStyle = COLORS.subtleBg
+  y += HEADER_HEIGHT + 12
+
+  // 3. Header tabel 3 kolom
+  drawRoundedRect(ctx, CONTENT_X, y, CONTENT_WIDTH, TABLE_HEAD_H, 8)
+  ctx.fillStyle = COLORS.tableHeaderBg
   ctx.fill()
-  ctx.strokeStyle = COLORS.border
-  ctx.lineWidth = 1
-  ctx.stroke()
 
-  ctx.font = fontSpec(500, 11)
-  ctx.fillStyle = COLORS.textMuted
-  ctx.fillText('Jumlah transaksi', CONTENT_X + 12, y + 10)
-  ctx.font = fontSpec(700, 15)
-  ctx.fillStyle = COLORS.textPrimary
-  ctx.fillText(`${summary.count} transaksi`, CONTENT_X + 12, y + 26)
-
+  const headCenterY = y + TABLE_HEAD_H / 2
+  ctx.font = fontSpec(600, 12)
+  ctx.fillStyle = COLORS.textSecondary
+  ctx.textAlign = 'left'
+  ctx.fillText('Tanggal', COL_TANGGAL_X, headCenterY)
+  ctx.fillText('Metode', COL_METODE_X, headCenterY)
   ctx.textAlign = 'right'
-  ctx.font = fontSpec(500, 11)
-  ctx.fillStyle = COLORS.textMuted
-  ctx.fillText('Total pengambilan', CONTENT_X + CONTENT_WIDTH - 12, y + 10)
-  ctx.font = fontSpec(700, 15)
-  ctx.fillStyle = COLORS.brand
-  ctx.fillText(formatRupiah(summary.totalNominal), CONTENT_X + CONTENT_WIDTH - 12, y + 26)
+  ctx.fillText('Nominal', COL_NOMINAL_RIGHT_X, headCenterY)
   ctx.textAlign = 'left'
 
-  y += summaryBoxH + listTopGap
-
-  // Garis pembatas atas daftar
+  y += TABLE_HEAD_H
   ctx.beginPath()
   ctx.moveTo(CONTENT_X, y)
   ctx.lineTo(CONTENT_X + CONTENT_WIDTH, y)
-  ctx.strokeStyle = COLORS.border
+  ctx.strokeStyle = COLORS.borderStrong
   ctx.lineWidth = 1
   ctx.stroke()
 
-  // 4. Daftar seluruh transaksi
-  if (rows.length === 0) {
+  // 4. Baris transaksi (seluruh baris periode aktif)
+  if (sorted.length === 0) {
     ctx.font = fontSpec(400, 13)
     ctx.fillStyle = COLORS.textSecondary
     ctx.textAlign = 'center'
-    ctx.fillText('Belum ada transaksi pengambilan pada periode ini.', CONTENT_X + CONTENT_WIDTH / 2, y + 18)
+    ctx.fillText('Belum ada transaksi pada periode ini.', CONTENT_X + CONTENT_WIDTH / 2, y + EMPTY_ROW_H / 2)
     ctx.textAlign = 'left'
-    y += 52
+    y += EMPTY_ROW_H
   } else {
-    rows.forEach((row, idx) => {
-      const rowTop = y
-      let ry = rowTop + 12
+    sorted.forEach((t, idx) => {
+      const rowCenterY = y + ROW_H / 2
+      const metode = METODE_LABEL[t.metode] ?? t.metode
 
-      // Baris 1: nomor + tanggal (kiri) & nominal (kanan)
-      ctx.font = fontSpec(600, 13)
-      ctx.fillStyle = COLORS.textMuted
-      ctx.fillText(row.indexLabel, CONTENT_X, ry)
-      const numWidth = ctx.measureText(`${row.indexLabel} `).width
-
-      ctx.font = fontSpec(600, 13)
+      ctx.textAlign = 'left'
+      ctx.font = fontSpec(400, 13)
       ctx.fillStyle = COLORS.textPrimary
-      ctx.fillText(row.dateText, CONTENT_X + numWidth, ry)
+      ctx.fillText(formatTanggal(t.tanggal), COL_TANGGAL_X, rowCenterY)
+
+      ctx.fillStyle = COLORS.textSecondary
+      ctx.fillText(metode, COL_METODE_X, rowCenterY)
 
       ctx.textAlign = 'right'
-      ctx.font = fontSpec(700, 14)
+      ctx.font = fontSpec(600, 13)
       ctx.fillStyle = COLORS.textPrimary
-      ctx.fillText(row.nominalText, CONTENT_X + CONTENT_WIDTH, ry - 1)
+      ctx.fillText(formatRupiah(t.nominal), COL_NOMINAL_RIGHT_X, rowCenterY)
       ctx.textAlign = 'left'
 
-      ry += 20 + 6
+      y += ROW_H
 
-      // Baris 2: chip jenis + teks metode
-      const isPelunasan = row.taking.jenis === 'pelunasan'
-      ctx.font = fontSpec(600, 11)
-      const chipTextW = ctx.measureText(row.jenisLabel).width
-      const chipW = chipTextW + 16
-      const chipH = 20
-
-      drawRoundedRect(ctx, CONTENT_X, ry, chipW, chipH, 6)
-      ctx.fillStyle = isPelunasan ? COLORS.pelunasanBg : COLORS.kasbonBg
-      ctx.fill()
-
-      ctx.fillStyle = isPelunasan ? COLORS.pelunasanText : COLORS.kasbonText
-      ctx.fillText(row.jenisLabel, CONTENT_X + 8, ry + 4)
-
-      ctx.font = fontSpec(500, 12)
-      ctx.fillStyle = COLORS.textSecondary
-      ctx.fillText(row.metodeLabel, CONTENT_X + chipW + 10, ry + 3)
-
-      ry += 22
-
-      // Baris 3: keterangan opsional (word-wrap otomatis)
-      if (row.noteLines.length > 0) {
-        ry += 6
-        ctx.font = noteFont
-        ctx.fillStyle = COLORS.textSecondary
-        for (const line of row.noteLines) {
-          ctx.fillText(line, CONTENT_X, ry)
-          ry += 17
-        }
-      }
-
-      y = rowTop + row.height
-
-      // Garis antar-baris
-      if (idx < rows.length - 1) {
+      if (idx < sorted.length - 1) {
         ctx.beginPath()
         ctx.moveTo(CONTENT_X, y)
         ctx.lineTo(CONTENT_X + CONTENT_WIDTH, y)
@@ -325,8 +194,7 @@ export async function renderRiwayatPngBlob(
     })
   }
 
-  // 5. Footer total
-  y += footerTopGap
+  // 5. Footer ringkas: hanya Total & total nominal
   ctx.beginPath()
   ctx.moveTo(CONTENT_X, y)
   ctx.lineTo(CONTENT_X + CONTENT_WIDTH, y)
@@ -334,19 +202,16 @@ export async function renderRiwayatPngBlob(
   ctx.lineWidth = 1.5
   ctx.stroke()
 
-  ctx.font = fontSpec(600, 13)
+  const footerCenterY = y + FOOTER_H / 2
+  ctx.textAlign = 'left'
+  ctx.font = fontSpec(700, 14)
   ctx.fillStyle = COLORS.textPrimary
-  ctx.fillText(`Total (${summary.count} transaksi)`, CONTENT_X, y + 12)
+  ctx.fillText('Total', COL_TANGGAL_X, footerCenterY)
 
   ctx.textAlign = 'right'
-  ctx.font = fontSpec(700, 16)
+  ctx.font = fontSpec(700, 15)
   ctx.fillStyle = COLORS.brand
-  ctx.fillText(formatRupiah(summary.totalNominal), CONTENT_X + CONTENT_WIDTH, y + 10)
-
-  ctx.textAlign = 'left'
-  ctx.font = fontSpec(400, 11)
-  ctx.fillStyle = COLORS.textMuted
-  ctx.fillText(`${printedLabel} · GajiART`, CONTENT_X, y + 34)
+  ctx.fillText(formatRupiah(summary.totalNominal), COL_NOMINAL_RIGHT_X, footerCenterY)
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

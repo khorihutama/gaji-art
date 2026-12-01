@@ -1,5 +1,5 @@
 import type { Taking } from './types'
-import { JENIS_LABEL, METODE_LABEL, formatBulan, formatRupiah, formatTanggal } from './format'
+import { METODE_LABEL, formatBulan, formatRupiah, formatTanggal } from './format'
 import { monthEnd, monthKey, monthStart, todayStr, type MonthRef } from './payroll'
 
 export type RiwayatPeriod = 'month' | 'all'
@@ -10,7 +10,6 @@ export interface RiwayatSummary {
 }
 
 export interface RiwayatExportMeta {
-  workerName: string
   period: RiwayatPeriod
   monthRef: MonthRef
   /** Tanggal cetak berformat 'YYYY-MM-DD'. Default: hari ini. */
@@ -56,30 +55,15 @@ export function formatRiwayatPeriodLabel(period: RiwayatPeriod, monthRef: MonthR
   return period === 'month' ? formatBulan(monthRef) : 'Semua bulan'
 }
 
-/** Ubah string menjadi segmen nama file ASCII aman (huruf kecil, angka, tanda hubung). */
-export function slugifyFilenameSegment(value: string, fallback = 'art'): string {
-  const slug = value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return slug || fallback
-}
-
-/** Bangun nama file PNG yang rapi untuk ekspor riwayat pengambilan. */
-export function buildRiwayatPngFilename(
-  workerName: string,
-  period: RiwayatPeriod,
-  monthRef: MonthRef,
-): string {
-  const workerSlug = slugifyFilenameSegment(workerName, 'art')
+/** Bangun nama file PNG ringkas tanpa nama ART. */
+export function buildRiwayatPngFilename(period: RiwayatPeriod, monthRef: MonthRef): string {
   const periodSlug = period === 'month' ? monthKey(monthRef) : 'semua-bulan'
-  return `riwayat-pengambilan-${workerSlug}-${periodSlug}.png`
+  return `riwayat-pengambilan-${periodSlug}.png`
 }
 
 /**
- * Format riwayat pengambilan menjadi teks terstruktur siap kirim ke WhatsApp.
+ * Format riwayat pengambilan ringkas siap kirim ke WhatsApp:
+ * hanya Periode, Tanggal cetak, daftar 3 kolom (Tanggal | Metode | Nominal), dan Total.
  * Seluruh baris yang diberikan disertakan tanpa potongan pagination.
  */
 export function formatRiwayatWhatsAppText(
@@ -93,113 +77,24 @@ export function formatRiwayatWhatsAppText(
   const divider = '------------------------'
 
   const lines: string[] = [
-    '*Riwayat Pengambilan*',
-    `ART: ${meta.workerName}`,
     `Periode: ${periodLabel}`,
     `Tanggal cetak: ${formatTanggal(printedAt)}`,
     divider,
   ]
 
   if (sorted.length === 0) {
-    lines.push('Belum ada transaksi pengambilan pada periode ini.')
+    lines.push('Belum ada transaksi pada periode ini.')
   } else {
-    sorted.forEach((t, idx) => {
-      const jenis = JENIS_LABEL[t.jenis] ?? t.jenis
+    for (const t of sorted) {
       const metode = METODE_LABEL[t.metode] ?? t.metode
-      lines.push(`${idx + 1}. ${formatTanggal(t.tanggal)} | ${jenis} (${metode})`)
-      lines.push(`   Nominal: ${formatRupiah(t.nominal)}`)
-      const note = t.keterangan.trim()
-      if (note) {
-        lines.push(`   Keterangan: ${note}`)
-      }
-    })
+      lines.push(`${formatTanggal(t.tanggal)} | ${metode} | ${formatRupiah(t.nominal)}`)
+    }
   }
 
   lines.push(divider)
-  lines.push(`Jumlah transaksi: ${summary.count}`)
-  lines.push(`Total pengambilan: ${formatRupiah(summary.totalNominal)}`)
+  lines.push(`Total: ${formatRupiah(summary.totalNominal)}`)
 
   return lines.join('\n')
-}
-
-/**
- * Pecah teks menjadi beberapa baris agar tidak melebihi `maxWidth` saat digambar di Canvas 2D.
- * Mendukung multi-baris dan memecah kata tunggal yang melebihi lebar maksimum.
- */
-export function wrapCanvasText(
-  text: string,
-  maxWidth: number,
-  measureText: (line: string) => number,
-): string[] {
-  const trimmed = text.trim()
-  if (!trimmed) return []
-
-  const paragraphs = trimmed.split(/\r?\n/)
-  const result: string[] = []
-
-  if (maxWidth <= 0) {
-    for (const p of paragraphs) {
-      const clean = p.trim()
-      if (clean) result.push(clean)
-    }
-    return result
-  }
-
-  const breakLongWord = (word: string): string[] => {
-    const chars = Array.from(word)
-    const chunks: string[] = []
-    let current = ''
-    for (const ch of chars) {
-      const next = current + ch
-      if (current && measureText(next) > maxWidth) {
-        chunks.push(current)
-        current = ch
-      } else {
-        current = next
-      }
-    }
-    if (current) chunks.push(current)
-    return chunks
-  }
-
-  for (const paragraph of paragraphs) {
-    const words = paragraph.trim().split(/\s+/).filter(Boolean)
-    if (words.length === 0) continue
-
-    let currentLine = ''
-    for (const word of words) {
-      if (!currentLine) {
-        if (measureText(word) <= maxWidth) {
-          currentLine = word
-        } else {
-          const chunks = breakLongWord(word)
-          result.push(...chunks.slice(0, -1))
-          currentLine = chunks[chunks.length - 1] ?? ''
-        }
-        continue
-      }
-
-      const candidate = `${currentLine} ${word}`
-      if (measureText(candidate) <= maxWidth) {
-        currentLine = candidate
-      } else {
-        result.push(currentLine)
-        if (measureText(word) <= maxWidth) {
-          currentLine = word
-        } else {
-          const chunks = breakLongWord(word)
-          result.push(...chunks.slice(0, -1))
-          currentLine = chunks[chunks.length - 1] ?? ''
-        }
-      }
-    }
-
-    if (currentLine) {
-      result.push(currentLine)
-    }
-  }
-
-  return result
 }
 
 /**

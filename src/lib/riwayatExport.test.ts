@@ -6,9 +6,7 @@ import {
   filterRiwayatByPeriod,
   formatRiwayatPeriodLabel,
   formatRiwayatWhatsAppText,
-  slugifyFilenameSegment,
   summarizeRiwayat,
-  wrapCanvasText,
 } from './riwayatExport'
 
 const makeTaking = (over: Partial<Taking> = {}): Taking => ({
@@ -58,7 +56,7 @@ describe('filterRiwayatByPeriod & summarizeRiwayat', () => {
 })
 
 describe('formatRiwayatWhatsAppText', () => {
-  it('menyusun teks WA terstruktur lengkap dengan keterangan opsional dan total', () => {
+  it('menyusun teks ringkas hanya Periode, Tanggal cetak, 3 kolom, dan Total tanpa kop/merek/nama/jenis/keterangan', () => {
     const rows: Taking[] = [
       makeTaking({
         id: 't1',
@@ -66,7 +64,7 @@ describe('formatRiwayatWhatsAppText', () => {
         nominal: 250_000,
         jenis: 'kasbon',
         metode: 'tunai',
-        keterangan: '',
+        keterangan: 'Catatan rahasia kasbon',
       }),
       makeTaking({
         id: 't2',
@@ -79,25 +77,31 @@ describe('formatRiwayatWhatsAppText', () => {
     ]
 
     const text = formatRiwayatWhatsAppText(rows, {
-      workerName: 'Bu Sari',
       period: 'month',
       monthRef: NOV,
       printedAt: '2026-11-30',
     })
 
-    expect(text).toContain('*Riwayat Pengambilan*')
-    expect(text).toContain('ART: Bu Sari')
-    expect(text).toContain('Periode: November 2026')
-    expect(text).toContain('Tanggal cetak: 30 November 2026')
-    expect(text).toContain('1. 18 November 2026 | Pelunasan (Transfer)')
-    expect(text).toContain(`Nominal: ${formatRupiah(750_000)}`)
-    expect(text).toContain('Keterangan: Transfer BCA tengah bulan')
-    expect(text).toContain('2. 5 November 2026 | Kasbon (Tunai)')
-    expect(text).toContain(`Nominal: ${formatRupiah(250_000)}`)
-    expect(text).toContain('Jumlah transaksi: 2')
-    expect(text).toContain(`Total pengambilan: ${formatRupiah(1_000_000)}`)
-    // Keterangan kosong tidak memunculkan baris Keterangan untuk item ke-2
-    expect(text.match(/Keterangan:/g)?.length).toBe(1)
+    const lines = text.split('\n')
+    expect(lines).toEqual([
+      'Periode: November 2026',
+      'Tanggal cetak: 30 November 2026',
+      '------------------------',
+      `18 November 2026 | Transfer | ${formatRupiah(750_000)}`,
+      `5 November 2026 | Tunai | ${formatRupiah(250_000)}`,
+      '------------------------',
+      `Total: ${formatRupiah(1_000_000)}`,
+    ])
+
+    expect(text).not.toContain('GajiART')
+    expect(text).not.toContain('Riwayat Pengambilan')
+    expect(text).not.toContain('ART:')
+    expect(text).not.toContain('Bu Sari')
+    expect(text).not.toContain('Kasbon')
+    expect(text).not.toContain('Pelunasan')
+    expect(text).not.toContain('Catatan rahasia kasbon')
+    expect(text).not.toContain('Transfer BCA tengah bulan')
+    expect(text).not.toContain('Jumlah transaksi')
   })
 
   it('menyertakan seluruh baris walau lebih dari 10 transaksi (tidak terpotong pagination)', () => {
@@ -112,55 +116,22 @@ describe('formatRiwayatWhatsAppText', () => {
     )
 
     const text = formatRiwayatWhatsAppText(rows, {
-      workerName: 'Siti',
       period: 'month',
       monthRef: NOV,
       printedAt: '2026-11-30',
     })
 
-    expect(text).toContain('1. 14 November 2026 | Kasbon (E-wallet)')
-    expect(text).toContain('14. 1 November 2026 | Kasbon (E-wallet)')
-    expect(text).toContain('Jumlah transaksi: 14')
-    expect(text).toContain(`Total pengambilan: ${formatRupiah(1_400_000)}`)
+    expect(text).toContain(`14 November 2026 | E-wallet | ${formatRupiah(100_000)}`)
+    expect(text).toContain(`1 November 2026 | E-wallet | ${formatRupiah(100_000)}`)
+    expect(text).toContain(`Total: ${formatRupiah(1_400_000)}`)
+    expect(text).not.toContain('Catatan ke-')
+    expect(text).not.toContain('1. ')
   })
 })
 
-describe('slugifyFilenameSegment & buildRiwayatPngFilename', () => {
-  it('menghasilkan slug ASCII bersih dari nama dengan spasi, simbol, dan diakritik', () => {
-    expect(slugifyFilenameSegment('Bu Sari (Dapur) #1')).toBe('bu-sari-dapur-1')
-    expect(slugifyFilenameSegment('Éka   Putrí')).toBe('eka-putri')
-    expect(slugifyFilenameSegment('   ***   ')).toBe('art')
-  })
-
-  it('membentuk nama file PNG rapi untuk bulan terpilih dan semua bulan', () => {
-    expect(buildRiwayatPngFilename('Bu Sari', 'month', NOV)).toBe(
-      'riwayat-pengambilan-bu-sari-2026-11.png',
-    )
-    expect(buildRiwayatPngFilename('Bu Sari', 'all', NOV)).toBe(
-      'riwayat-pengambilan-bu-sari-semua-bulan.png',
-    )
-  })
-})
-
-describe('wrapCanvasText', () => {
-  // Lebar deterministik 10px per karakter untuk pengujian murni di Node
-  const measure10px = (s: string) => s.length * 10
-
-  it('mengembalikan array kosong untuk teks kosong atau spasi saja', () => {
-    expect(wrapCanvasText('', 100, measure10px)).toEqual([])
-    expect(wrapCanvasText('   \n  ', 100, measure10px)).toEqual([])
-  })
-
-  it('membungkus kata sesuai lebar maksimum dan mempertahankan jeda baris eksplisit', () => {
-    const lines = wrapCanvasText('Kasbon untuk beli beras dan minyak\nCatatan kedua', 150, measure10px)
-    expect(lines).toEqual(['Kasbon untuk', 'beli beras dan', 'minyak', 'Catatan kedua'])
-  })
-
-  it('memecah kata tunggal yang melebihi maxWidth agar tidak keluar area canvas', () => {
-    const lines = wrapCanvasText('ABCDEFGHIJKL akhir', 50, measure10px)
-    expect(lines).toEqual(['ABCDE', 'FGHIJ', 'KL', 'akhir'])
-    for (const line of lines) {
-      expect(measure10px(line)).toBeLessThanOrEqual(50)
-    }
+describe('buildRiwayatPngFilename', () => {
+  it('membentuk nama file PNG ringkas tanpa nama ART untuk bulan terpilih dan semua bulan', () => {
+    expect(buildRiwayatPngFilename('month', NOV)).toBe('riwayat-pengambilan-2026-11.png')
+    expect(buildRiwayatPngFilename('all', NOV)).toBe('riwayat-pengambilan-semua-bulan.png')
   })
 })
