@@ -38,6 +38,18 @@ button:disabled {
     margin: 14mm;
   }
 
+  html,
+  body {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  #root > div {
+    display: block !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+
   body {
     background: #ffffff !important;
     color: #1c1917 !important;

@@ -27,10 +27,10 @@ export function RiwayatPrintSheet({
 
   return (
     <section className="print-only-sheet text-stone-900" aria-label="Lembar cetak riwayat pengambilan">
-      <div className="mb-4 flex items-start justify-between border-b border-stone-300 pb-3">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-4 border-b border-stone-300 pb-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-stone-900">Riwayat Pengambilan</h1>
-          <p className="mt-0.5 text-base font-semibold text-emerald-800">{workerName}</p>
+          <p className="mt-0.5 break-words text-base font-semibold text-emerald-800">{workerName}</p>
           <p className="mt-0.5 text-sm text-stone-600">Periode: {periodLabel}</p>
         </div>
         <div className="text-right">
@@ -78,7 +78,7 @@ export function RiwayatPrintSheet({
                 <td className="whitespace-nowrap px-2 py-2 align-top">
                   {METODE_LABEL[t.metode] ?? t.metode}
                 </td>
-                <td className="px-2 py-2 align-top text-stone-700">
+                <td className="break-words px-2 py-2 align-top text-stone-700">
                   {t.keterangan.trim() || '-'}
                 </td>
                 <td className="money whitespace-nowrap px-2 py-2 text-right align-top font-semibold">
