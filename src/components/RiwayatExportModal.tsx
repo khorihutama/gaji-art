@@ -4,6 +4,16 @@ import type { Taking } from '../lib/types'
 import { METODE_LABEL, formatRupiah, formatTanggal } from '../lib/format'
 import type { MonthRef } from '../lib/payroll'
 import { formatRiwayatPeriodLabel, summarizeRiwayat, type RiwayatPeriod } from '../lib/riwayatExport'
+import { IconTooltipButton } from './IconTooltipButton'
+import {
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  ImageDownIcon,
+  LoaderIcon,
+  PrinterIcon,
+  ShareIcon,
+} from './icons'
 
 interface RiwayatExportModalProps {
   open: boolean
@@ -24,7 +34,7 @@ interface RiwayatExportModalProps {
 }
 
 /**
- * Mode Rapi: pratinjau penuh khusus screenshot mobile & aksi ekspor cepat.
+ * Mode Rapi: pratinjau penuh khusus screenshot mobile & toolbar ikon tipis.
  * Kartu pratinjau hanya memuat Periode, Tanggal cetak, tabel 3 kolom (Tanggal, Metode, Nominal),
  * dan baris Total.
  */
@@ -72,9 +82,6 @@ export function RiwayatExportModal({
   const periodLabel = formatRiwayatPeriodLabel(period, monthRef)
   const summary = summarizeRiwayat(takings)
   const isEmpty = takings.length === 0
-  const toolbarGridClass = canSharePng
-    ? 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'
-    : 'grid grid-cols-3 gap-2 sm:flex sm:flex-wrap'
 
   const modalNode = (
     <div
@@ -86,70 +93,98 @@ export function RiwayatExportModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      {/* Toolbar modal (tidak ikut tercetak / tergambar di PNG) */}
-      <div className="shrink-0 border-b border-stone-200 bg-white px-4 py-3 shadow-sm">
-        <div className="mx-auto max-w-2xl space-y-2.5">
+      {/* Toolbar modal 1 baris tipis (tidak ikut tercetak / tergambar di PNG) */}
+      <div className="shrink-0 border-b border-stone-200 bg-white px-4 py-2.5 shadow-sm">
+        <div className="mx-auto max-w-2xl">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 id="riwayat-modal-title" className="text-base font-bold text-stone-900">
-                Mode Rapi (Siap Screenshot)
-              </h2>
-              <p className="text-xs text-stone-500">
-                Seluruh {summary.count} transaksi periode aktif tampil tanpa potongan halaman.
-              </p>
+            <h2
+              id="riwayat-modal-title"
+              className="whitespace-nowrap text-sm font-bold text-stone-900 sm:text-base"
+            >
+              Mode Rapi
+            </h2>
+
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <IconTooltipButton
+                label={exportingPng ? 'Membuat PNG...' : 'Simpan gambar PNG'}
+                icon={
+                  exportingPng ? (
+                    <LoaderIcon className="h-4 w-4" />
+                  ) : (
+                    <ImageDownIcon className="h-4 w-4" />
+                  )
+                }
+                variant="primary"
+                tooltipSide="bottom"
+                tooltipAlign="right"
+                disabled={isEmpty || exportingPng}
+                onClick={onDownloadPng}
+              />
+
+              {canSharePng && (
+                <IconTooltipButton
+                  label="Bagikan gambar"
+                  icon={
+                    sharingPng ? (
+                      <LoaderIcon className="h-4 w-4" />
+                    ) : (
+                      <ShareIcon className="h-4 w-4" />
+                    )
+                  }
+                  variant="subtle"
+                  tooltipSide="bottom"
+                  tooltipAlign="right"
+                  disabled={isEmpty || sharingPng}
+                  onClick={onSharePng}
+                />
+              )}
+
+              <IconTooltipButton
+                label={copied ? 'Tersalin' : 'Salin teks'}
+                icon={
+                  copied ? (
+                    <CheckIcon className="h-4 w-4 text-emerald-700" strokeWidth={2.2} />
+                  ) : (
+                    <CopyIcon className="h-4 w-4" />
+                  )
+                }
+                variant={copied ? 'subtle' : 'default'}
+                tooltipSide="bottom"
+                tooltipAlign="right"
+                disabled={isEmpty}
+                onClick={onCopyText}
+              />
+
+              <IconTooltipButton
+                label="Cetak / PDF"
+                icon={<PrinterIcon className="h-4 w-4" />}
+                variant="default"
+                tooltipSide="bottom"
+                tooltipAlign="right"
+                disabled={isEmpty}
+                onClick={onPrint}
+              />
+
+              <span className="mx-0.5 h-5 w-px bg-stone-200" aria-hidden="true" />
+
+              <IconTooltipButton
+                buttonRef={closeBtnRef}
+                label="Tutup"
+                icon={<CloseIcon className="h-4 w-4" />}
+                variant="ghost"
+                tooltipSide="bottom"
+                tooltipAlign="right"
+                onClick={onClose}
+              />
             </div>
-            <button
-              ref={closeBtnRef}
-              type="button"
-              onClick={onClose}
-              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-            >
-              Tutup
-            </button>
-          </div>
-
-          <div className={toolbarGridClass}>
-            <button
-              type="button"
-              onClick={onDownloadPng}
-              disabled={isEmpty || exportingPng}
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 sm:px-3.5 sm:text-sm"
-            >
-              {exportingPng ? 'Membuat...' : 'Simpan PNG'}
-            </button>
-
-            {canSharePng && (
-              <button
-                type="button"
-                onClick={onSharePng}
-                disabled={isEmpty || sharingPng}
-                className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-emerald-700 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 sm:px-3.5 sm:text-sm"
-              >
-                {sharingPng ? 'Menyiapkan...' : 'Bagikan'}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onCopyText}
-              disabled={isEmpty}
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 sm:px-3.5 sm:text-sm"
-            >
-              {copied ? 'Tersalin ✓' : 'Salin Teks'}
-            </button>
-
-            <button
-              type="button"
-              onClick={onPrint}
-              disabled={isEmpty}
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50 sm:px-3.5 sm:text-sm"
-            >
-              Cetak / PDF
-            </button>
           </div>
 
           {feedback && (
-            <p role="status" aria-live="polite" className="text-xs font-medium text-emerald-800">
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-1.5 text-xs font-medium text-emerald-800"
+            >
               {feedback}
             </p>
           )}

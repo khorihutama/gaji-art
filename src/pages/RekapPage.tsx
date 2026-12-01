@@ -49,6 +49,15 @@ import {
   WorkerSelect,
   ghostBtn,
 } from '../components/ui'
+import { IconTooltipButton } from '../components/IconTooltipButton'
+import {
+  CheckIcon,
+  CopyIcon,
+  ImageDownIcon,
+  LoaderIcon,
+  PrinterIcon,
+  ScanIcon,
+} from '../components/icons'
 import { RiwayatExportModal } from '../components/RiwayatExportModal'
 import { RiwayatPrintSheet } from '../components/RiwayatPrintSheet'
 
@@ -383,29 +392,81 @@ export default function RekapPage() {
         )}
       </section>
 
-      <section className="no-print space-y-3">
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="font-bold text-stone-900">Riwayat Pengambilan</h2>
-              <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-sm text-stone-600">
-                {worker.nama} · {periodLabel}
-              </p>
-            </div>
+      <section className="no-print space-y-2.5">
+        <div data-testid="riwayat-controls" className="space-y-2">
+          {/* Baris 1: judul + 4 tombol ikon ringkas dengan tooltip */}
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="whitespace-nowrap text-[15px] font-bold tracking-tight text-stone-900 sm:text-base">
+              Riwayat Pengambilan
+            </h2>
 
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <IconTooltipButton
+                label="Mode rapi (screenshot)"
+                icon={<ScanIcon className="h-4 w-4" />}
+                variant="primary"
+                tooltipSide="top"
+                tooltipAlign="right"
+                disabled={isPeriodEmpty}
+                onClick={() => setModalOpen(true)}
+              />
+              <IconTooltipButton
+                label={copied ? 'Tersalin' : 'Salin teks'}
+                icon={
+                  copied ? (
+                    <CheckIcon className="h-4 w-4 text-emerald-700" strokeWidth={2.2} />
+                  ) : (
+                    <CopyIcon className="h-4 w-4" />
+                  )
+                }
+                variant={copied ? 'subtle' : 'default'}
+                tooltipSide="top"
+                tooltipAlign="right"
+                disabled={isPeriodEmpty}
+                onClick={handleCopyText}
+              />
+              <IconTooltipButton
+                label={exportingPng ? 'Membuat PNG...' : 'Simpan gambar PNG'}
+                icon={
+                  exportingPng ? (
+                    <LoaderIcon className="h-4 w-4" />
+                  ) : (
+                    <ImageDownIcon className="h-4 w-4" />
+                  )
+                }
+                variant="default"
+                tooltipSide="top"
+                tooltipAlign="right"
+                disabled={isPeriodEmpty || exportingPng}
+                onClick={handleDownloadPng}
+              />
+              <IconTooltipButton
+                label="Cetak / PDF"
+                icon={<PrinterIcon className="h-4 w-4" />}
+                variant="default"
+                tooltipSide="top"
+                tooltipAlign="right"
+                disabled={isPeriodEmpty}
+                onClick={handlePrint}
+              />
+            </div>
+          </div>
+
+          {/* Baris 2: pemilih periode ringkas + ringkasan transaksi & total */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="group"
               aria-label="Filter periode riwayat pengambilan"
-              className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 sm:inline-flex"
+              className="inline-flex rounded-lg bg-stone-200/75 p-0.5"
             >
               <button
                 type="button"
                 aria-pressed={period === 'month'}
                 onClick={() => setPeriod('month')}
-                className={`min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                   period === 'month'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-stone-700 hover:bg-stone-200/70'
+                    ? 'bg-white text-emerald-800 shadow-xs'
+                    : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 Bulan terpilih
@@ -414,69 +475,32 @@ export default function RekapPage() {
                 type="button"
                 aria-pressed={period === 'all'}
                 onClick={() => setPeriod('all')}
-                className={`min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                   period === 'all'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-stone-700 hover:bg-stone-200/70'
+                    ? 'bg-white text-emerald-800 shadow-xs'
+                    : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 Semua bulan
               </button>
             </div>
-          </div>
 
-          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm">
-            <span className="text-stone-600">
-              Periode aktif: <strong className="text-stone-900">{riwayatSummary.count} transaksi</strong>
-            </span>
-            <span className="text-stone-600">
-              Total:{' '}
-              <strong className="money text-emerald-800">
+            <p className="text-xs text-stone-600">
+              <span className="font-semibold text-stone-800">
+                {riwayatSummary.count} transaksi
+              </span>
+              <span className="mx-1.5 text-stone-400">·</span>
+              <span className="money font-bold text-emerald-800">
                 {formatRupiah(riwayatSummary.totalNominal)}
-              </strong>
-            </span>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              disabled={isPeriodEmpty}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
-            >
-              Mode Rapi
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyText}
-              disabled={isPeriodEmpty}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
-            >
-              {copied ? 'Tersalin ✓' : 'Salin Teks'}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadPng}
-              disabled={isPeriodEmpty || exportingPng}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
-            >
-              {exportingPng ? 'Membuat PNG...' : 'Simpan PNG'}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              disabled={isPeriodEmpty}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
-            >
-              Cetak / PDF
-            </button>
+              </span>
+            </p>
           </div>
 
           {feedback && (
             <p
               role="status"
               aria-live="polite"
-              className="mt-2.5 text-xs font-medium text-emerald-800"
+              className="text-xs font-medium text-emerald-800"
             >
               {feedback}
             </p>
